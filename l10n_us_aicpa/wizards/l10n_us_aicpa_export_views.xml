@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Altixia LLC
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="l10n_us_aicpa_export_view_form" model="ir.ui.view">
+        <field name="model">l10n.us.aicpa.export</field>
+        <field name="arch" type="xml">
+            <form string="Audit Data Standards (AICPA)">
+                <field name="state" invisible="1" />
+                <p class="text-muted" invisible="state != 'draft'">
+                    The package holds, for each fiscal year of the period, the general
+                    ledger and the trial balance, then the chart of accounts, the list
+                    of journals and the control totals, in the format of the AICPA Audit
+                    Data Standards (General Ledger Standard). Nothing is sent: you
+                    download the package and hand it to your CPA.
+                </p>
+                <group>
+                    <group>
+                        <field
+                            name="company_id"
+                            options="{'no_create': True}"
+                            groups="base.group_multi_company"
+                            readonly="state == 'done'"
+                        />
+                        <field name="date_from" readonly="state == 'done'" />
+                        <field name="date_to" readonly="state == 'done'" />
+                        <field name="include_attachments" readonly="state == 'done'" />
+                    </group>
+                    <group invisible="state == 'draft'">
+                        <field name="entry_count" />
+                        <field name="line_count" />
+                        <field
+                            name="attachment_count"
+                            invisible="not include_attachments"
+                        />
+                        <field
+                            name="attachment_size_display"
+                            invisible="not include_attachments"
+                        />
+                    </group>
+                </group>
+                <group invisible="state == 'draft'">
+                    <field name="slice_summary" nolabel="1" colspan="2" />
+                </group>
+                <group invisible="state != 'done'">
+                    <field name="package_name" invisible="1" />
+                    <field name="package" filename="package_name" />
+                    <field
+                        name="control_report"
+                        nolabel="1"
+                        colspan="2"
+                        class="font-monospace"
+                    />
+                </group>
+                <footer>
+                    <button
+                        name="action_check"
+                        string="Check"
+                        type="object"
+                        class="btn-primary"
+                        invisible="state != 'draft'"
+                    />
+                    <button
+                        name="action_export"
+                        string="Export"
+                        type="object"
+                        class="btn-primary"
+                        invisible="state != 'checked'"
+                    />
+                    <button
+                        name="action_back"
+                        string="Back"
+                        type="object"
+                        invisible="state != 'checked'"
+                    />
+                    <button string="Close" special="cancel" class="btn-secondary" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="l10n_us_aicpa_export_action" model="ir.actions.act_window">
+        <field name="name">Audit Data Standards (AICPA)</field>
+        <field name="res_model">l10n.us.aicpa.export</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem
+        id="l10n_us_aicpa_export_menu"
+        name="Audit Data Standards (AICPA)"
+        parent="account.menu_finance_reports"
+        action="l10n_us_aicpa_export_action"
+        groups="account.group_account_manager"
+        sequence="90"
+    />
+</odoo>
