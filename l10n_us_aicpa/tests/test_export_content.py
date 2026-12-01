@@ -4,11 +4,12 @@
 import base64
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 
 from odoo.tests import tagged
 
+from ..tools import ads_builder, ads_validator
 from ..tools import ads_format as fmt
-from ..tools import ads_validator
 from .common import AicpaExportCommon
 
 
@@ -254,7 +255,9 @@ class TestExportContent(AicpaExportCommon):
     def test_control_totals_counters(self):
         report = self.package.files["Control_Totals.txt"].decode()
         self.assertIn("Off-balance-sheet lines excluded: 2", report)
-        self.assertIn("Journal_ID made unique with the journal code: 2", report)
+        self.assertIn(
+            "Journal_ID made unique (journal code or record number added): 2", report
+        )
         self.assertIn("Values cut to the length of their field: 1", report)
         self.assertNotIn("Odoo", report)
 
@@ -305,3 +308,82 @@ class TestExportContent(AicpaExportCommon):
                     self.assertEqual(
                         Decimal(tb[code]["Amount_Beginning"]), beginning[code], code
                     )
+
+    def test_long_numbers_stay_unique(self):
+        # Two numbers that differ only after the 100th character, and one long
+        # number used in two journals: all four entries keep their own Journal_ID.
+        prefix = "L" * 95
+        moves = (
+            self._entry(
+                date(2023, 12, 1),
+                [(self.expense, 1), (self.bank, -1)],
+                name=f"{prefix}/2023/0001",
+            )
+            | self._entry(
+                date(2023, 12, 1),
+                [(self.expense, 2), (self.bank, -2)],
+                name=f"{prefix}/2023/0002",
+            )
+            | self._entry(
+                date(2023, 12, 2),
+                [(self.expense, 3), (self.bank, -3)],
+                name="M" * 95 + "/2023/0003",
+            )
+            | self._entry(
+                date(2023, 12, 2),
+                [(self.expense, 4), (self.bank, -4)],
+                name="M" * 95 + "/2023/0003",
+                journal=self.misc_2,
+            )
+            | self._entry(
+                date(2023, 12, 3),
+                [(self.expense, 5), (self.bank, -5)],
+                name="P|Q/2023/0001",
+            )
+        )
+        _wizard, _data, package = self._export(date(2023, 1, 1), date(2023, 12, 31))
+        self.assertEqual(ads_validator.validate(package).anomalies, [])
+        rows = self._slice(package, date(2023, 1, 1), date(2023, 12, 31)).gl.rows
+        ids = {
+            row["Journal_ID"]
+            for row in rows
+            if row["Amount"] in ("1.00", "2.00", "3.00", "4.00", "5.00")
+        }
+        self.assertEqual(len(ids), len(moves))
+        for journal_id in ids:
+            self.assertLessEqual(len(journal_id), 100)
+            self.assertNotIn("|", journal_id)
+        for move in moves:
+            lines = [r for r in rows if r["Journal_ID"].endswith(f"#{move.id}")]
+            self.assertEqual(len(lines), 2, move.name)
+            self.assertEqual([r["Journal_ID_Line_Number"] for r in lines], ["1", "2"])
+
+    def test_journal_id_collisions(self):
+        """Generated numbers never take a number already in the package."""
+        builder = ads_builder.AdsBuilder(
+            self.env, self.company, date(2023, 1, 1), date(2023, 12, 31)
+        )
+        builder._duplicate_names = {"X/2023/0001"}
+        builder._journal_codes = {1: "A|B", 2: "MSC"}
+
+        def move(record_id, name, journal=1):
+            return SimpleNamespace(
+                id=record_id, name=name, journal_id=SimpleNamespace(id=journal)
+            )
+
+        literal = builder.journal_id(move(100, "P¦Q/2023/0001 #200"))
+        generated = builder.journal_id(move(200, "P|Q/2023/0001"))
+        literal_2 = builder.journal_id(move(300, "P¦Q/2023/0001 #400 #400-2"))
+        other = builder.journal_id(move(400, "P|Q/2023/0001 #400"))
+        in_a = builder.journal_id(move(500, "X/2023/0001", journal=1))
+        in_b = builder.journal_id(move(600, "X/2023/0001", journal=2))
+        numbers = [literal, generated, literal_2, other, in_a, in_b]
+        self.assertEqual(len(set(numbers)), len(numbers), numbers)
+        self.assertEqual(literal, "P¦Q/2023/0001 #200")
+        self.assertEqual(in_a, "X/2023/0001 [A¦B]")
+        self.assertEqual(in_b, "X/2023/0001 [MSC]")
+        for number in numbers:
+            self.assertNotIn("|", number)
+            self.assertLessEqual(len(number), 100)
+        # the same entry always gets the same number
+        self.assertEqual(builder.journal_id(move(200, "P|Q/2023/0001")), generated)

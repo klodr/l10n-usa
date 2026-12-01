@@ -20,6 +20,10 @@ from odoo.tools import split_every
 from . import ads_format as fmt
 
 BATCH_SIZE = 5000
+# File systems limit a file name to 255 bytes; keep a margin.
+DOCUMENT_NAME_BYTES = 200
+DOCUMENT_EXTENSION_BYTES = 16
+DOCUMENT_COUNTER_BYTES = 8
 FORMAT_VERSION = "1.0"
 
 ACCOUNT_TYPE_MAP = {
@@ -182,6 +186,14 @@ class Counters:
         self.documents_size = 0
 
 
+def fit_bytes(text, size):
+    """Cut ``text`` so that it takes at most ``size`` bytes in UTF-8."""
+    encoded = text.encode()
+    if len(encoded) <= size:
+        return text
+    return encoded[:size].decode("utf-8", "ignore").rstrip()
+
+
 def safe_company_name(name):
     ascii_name = (
         unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode()
@@ -224,6 +236,7 @@ class AdsBuilder:
         self.business_unit = self.cleaner.clean(self.company.name, "Business_Unit_Code")
         self._journal_id_cache = {}
         self._made_unique = set()
+        self._used_journal_ids = set()
         self._duplicate_names = None
         self._journal_codes = None
 
@@ -318,14 +331,42 @@ class AdsBuilder:
         return self._duplicate_names
 
     def journal_id(self, move):
-        """Number of the entry, unique in the package."""
+        """Number of the entry, unique in the package.
+
+        The number of the entry when it fits as is. A number used in several
+        journals gets the code of the journal. A number that had to be cleaned
+        or cut gets the record number too, as cleaning or cutting may make two
+        numbers equal. The additions fit within the length of the field, and a
+        number already given to another entry gets a counter until it is free.
+        """
         if move.id not in self._journal_id_cache:
-            name = move.name or f"ID{move.id}"
-            if name in self._names_in_several_journals():
-                name = f"{name} [{self._journal_code(move.journal_id.id)}]"
+            clean = self.cleaner.clean
+            raw = move.name or f"ID{move.id}"
+            suffix = ""
+            if raw in self._names_in_several_journals():
+                suffix = f" [{clean(self._journal_code(move.journal_id.id), None)}]"
+            base = clean(raw, None)
+            limit = fmt.MAX_LENGTH["Journal_ID"]
+            if base != raw or len(base) + len(suffix) > limit:
+                suffix += f" #{move.id}"
+            if len(base) + len(suffix) > limit:
+                self.cleaner.truncated += 1
+            journal_id = self._fit(base, suffix, limit)
+            counter = 1
+            while journal_id in self._used_journal_ids:
+                counter += 1
+                journal_id = self._fit(base, f"{suffix} #{move.id}-{counter}", limit)
+            if journal_id != raw:
                 self._made_unique.add(move.id)
-            self._journal_id_cache[move.id] = self.cleaner.clean(name, "Journal_ID")
+            self._used_journal_ids.add(journal_id)
+            self._journal_id_cache[move.id] = journal_id
         return self._journal_id_cache[move.id]
+
+    @staticmethod
+    def _fit(base, suffix, limit):
+        if len(base) + len(suffix) > limit:
+            base = base[: max(limit - len(suffix), 0)].rstrip()
+        return (base + suffix)[:limit]
 
     # ------------------------------------------------------------------
     # GL_Detail
@@ -611,12 +652,16 @@ class AdsBuilder:
 
     @staticmethod
     def _document_name(journal_id, attachment, used):
+        """A file name unique in the folder, that file systems accept: at most
+        ``DOCUMENT_NAME_BYTES`` bytes in UTF-8, extension and counter included."""
         prefix = re.sub(r"[^A-Za-z0-9._-]+", "_", journal_id).strip("_") or "entry"
         original = attachment.name or f"attachment-{attachment.id}"
         original = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "_", original).strip() or "file"
         base, ext = os.path.splitext(f"{prefix}__{original}")
-        limit = fmt.MAX_LENGTH["File_Name"] - len(ext) - 4
-        base = base[:limit]
+        if len(ext.encode()) > DOCUMENT_EXTENSION_BYTES:
+            base, ext = base + ext, ""
+        room = DOCUMENT_NAME_BYTES - len(ext.encode()) - DOCUMENT_COUNTER_BYTES
+        base = fit_bytes(base, room)
         name, counter = base + ext, 1
         while name.casefold() in used:
             counter += 1
@@ -722,7 +767,7 @@ class AdsBuilder:
             f"{cleaner.modified}",
             f"  Values cut to the length of their field: {cleaner.truncated}",
             f"  Off-balance-sheet lines excluded: {counters.off_balance_lines}",
-            "  Journal_ID made unique with the journal code: "
+            "  Journal_ID made unique (journal code or record number added): "
             f"{counters.unique_journal_ids}",
             "  Entries both reversed and reversing another entry: "
             f"{counters.reversed_and_reversal}",

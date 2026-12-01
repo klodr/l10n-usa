@@ -98,3 +98,22 @@ class TestExportAttachments(AicpaExportCommon):
         for name, content in without.files.items():
             if name.startswith(STANDARD_PREFIXES):
                 self.assertEqual(content, with_documents.files[name], name)
+
+    def test_long_document_names(self):
+        Attachment = self.env["ir.attachment"]
+        for name in ("é" * 200 + ".pdf", "中" * 100 + ".pdf", "a." + "x" * 300):
+            Attachment.create(
+                {
+                    "name": name,
+                    "raw": name.encode(),
+                    "res_model": "account.move",
+                    "res_id": self.move_capital.id,
+                }
+            )
+        _wizard, _data, package = self._export(include_attachments=True)
+        self.assertEqual(ads_validator.validate(package).anomalies, [])
+        names = [row["File_Name"] for row in package.documents_listing.rows]
+        self.assertEqual(len(names), 7)
+        for name in names:
+            self.assertLessEqual(len(name.encode()), 255)
+        self.assertTrue(any(name.endswith("é.pdf") for name in names))
