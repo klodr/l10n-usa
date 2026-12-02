@@ -1,0 +1,249 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_us_aicpa
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-02 02:18+0000\n"
+"PO-Revision-Date: 2026-12-02 02:18+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#. module: l10n_us_aicpa
+#. odoo-python
+#: code:addons/l10n_us_aicpa/wizards/l10n_us_aicpa_export.py:0
+msgid "%(start)s to %(end)s: fiscal year %(year)s, locked"
+msgstr "Du %(start)s au %(end)s : exercice %(year)s, verrouillé"
+
+#. module: l10n_us_aicpa
+#. odoo-python
+#: code:addons/l10n_us_aicpa/wizards/l10n_us_aicpa_export.py:0
+msgid ""
+"%(start)s to %(end)s: fiscal year %(year)s, not locked (entries may still "
+"change)"
+msgstr "Du %(start)s au %(end)s : exercice %(year)s, non verrouillé (les écritures peuvent encore changer)"
+
+#. module: l10n_us_aicpa
+#: model:ir.model,name:l10n_us_aicpa.model_l10n_us_aicpa_export
+msgid "AICPA Audit Data Standards Export"
+msgstr "Export AICPA Audit Data Standards"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,help:l10n_us_aicpa.field_l10n_us_aicpa_export__include_attachments
+msgid ""
+"Add the files attached to each entry, to its payment and to its bank "
+"statement line, with their SHA-256 fingerprint."
+msgstr "Ajoute les fichiers joints à chaque écriture, à son paiement et à sa ligne de relevé bancaire, avec leur empreinte SHA-256."
+
+#. module: l10n_us_aicpa
+#. odoo-python
+#: code:addons/l10n_us_aicpa/wizards/l10n_us_aicpa_export.py:0
+#: model:ir.actions.act_window,name:l10n_us_aicpa.l10n_us_aicpa_export_action
+#: model:ir.ui.menu,name:l10n_us_aicpa.l10n_us_aicpa_export_menu
+#: model_terms:ir.ui.view,arch_db:l10n_us_aicpa.l10n_us_aicpa_export_view_form
+msgid "Audit Data Standards (AICPA)"
+msgstr "Export AICPA (Audit Data Standards)"
+
+#. module: l10n_us_aicpa
+#: model_terms:ir.ui.view,arch_db:l10n_us_aicpa.l10n_us_aicpa_export_view_form
+msgid "Back"
+msgstr "Retour"
+
+#. module: l10n_us_aicpa
+#: model_terms:ir.ui.view,arch_db:l10n_us_aicpa.l10n_us_aicpa_export_view_form
+msgid "Check"
+msgstr "Vérifier"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields.selection,name:l10n_us_aicpa.selection__l10n_us_aicpa_export__state__checked
+msgid "Checked"
+msgstr "Vérifié"
+
+#. module: l10n_us_aicpa
+#: model_terms:ir.ui.view,arch_db:l10n_us_aicpa.l10n_us_aicpa_export_view_form
+msgid "Close"
+msgstr "Fermer"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__company_id
+msgid "Company"
+msgstr "Société"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__control_report
+msgid "Control Totals"
+msgstr "Totaux de contrôle"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__create_uid
+msgid "Created by"
+msgstr "Créé par"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__create_date
+msgid "Created on"
+msgstr "Créé le"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__display_name
+msgid "Display Name"
+msgstr "Nom d'affichage"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__attachment_count
+msgid "Documents"
+msgstr "Pièces"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields.selection,name:l10n_us_aicpa.selection__l10n_us_aicpa_export__state__done
+msgid "Done"
+msgstr "Terminé"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields.selection,name:l10n_us_aicpa.selection__l10n_us_aicpa_export__state__draft
+msgid "Draft"
+msgstr "Brouillon"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__date_to
+msgid "End Date"
+msgstr "Date de fin"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__entry_count
+msgid "Entries"
+msgstr "Écritures"
+
+#. module: l10n_us_aicpa
+#: model_terms:ir.ui.view,arch_db:l10n_us_aicpa.l10n_us_aicpa_export_view_form
+msgid "Export"
+msgstr "Exporter"
+
+#. module: l10n_us_aicpa
+#. odoo-python
+#: code:addons/l10n_us_aicpa/wizards/l10n_us_aicpa_export.py:0
+msgid ""
+"Exporting an Audit Data Standards package requires the accounting "
+"administrator role and the export right."
+msgstr "L'export au format Audit Data Standards demande le rôle d'administrateur de la comptabilité et le droit d'exporter."
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__slice_summary
+msgid "Fiscal Years"
+msgstr "Exercices"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__id
+msgid "ID"
+msgstr "ID"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__write_uid
+msgid "Last Updated by"
+msgstr "Dernière mise à jour par"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__write_date
+msgid "Last Updated on"
+msgstr "Dernière mise à jour le"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__line_count
+msgid "Lines"
+msgstr "Lignes"
+
+#. module: l10n_us_aicpa
+#. odoo-python
+#: code:addons/l10n_us_aicpa/wizards/l10n_us_aicpa_export.py:0
+msgid ""
+"Not enough free space in the temporary folder %(folder)s: %(free)s free, "
+"about %(needed)s needed for this package. Free some space there or export a "
+"shorter period; the administrator can also set another folder with the "
+"TMPDIR environment variable."
+msgstr "Pas assez de place libre dans le dossier temporaire %(folder)s : %(free)s libres, environ %(needed)s nécessaires pour ce paquet. Libérez de la place ou exportez une période plus courte ; l'administrateur peut aussi choisir un autre dossier avec la variable d'environnement TMPDIR."
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__package
+msgid "Package"
+msgstr "Envoi"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__package_name
+msgid "Package Name"
+msgstr "Nom de l'envoi"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__attachment_size_display
+msgid "Size of the Documents"
+msgstr "Taille des pièces"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__attachment_size
+msgid "Size of the Documents (bytes)"
+msgstr "Taille des pièces (octets)"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__date_from
+msgid "Start Date"
+msgstr "Date de début"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__state
+msgid "State"
+msgstr "État"
+
+#. module: l10n_us_aicpa
+#: model:ir.model.fields,field_description:l10n_us_aicpa.field_l10n_us_aicpa_export__include_attachments
+msgid "Supporting Documents"
+msgstr "Pièces justificatives"
+
+#. module: l10n_us_aicpa
+#. odoo-python
+#: code:addons/l10n_us_aicpa/wizards/l10n_us_aicpa_export.py:0
+msgid ""
+"The company has no account of type \"Current Year Earnings\", needed to "
+"carry forward the results of previous fiscal years."
+msgstr "La société n'a pas de compte de type « Bénéfices de l'exercice en cours », nécessaire pour reporter les résultats des exercices précédents."
+
+#. module: l10n_us_aicpa
+#: model_terms:ir.ui.view,arch_db:l10n_us_aicpa.l10n_us_aicpa_export_view_form
+msgid ""
+"The package holds, for each fiscal year of the period, the general\n"
+"                    ledger and the trial balance, then the chart of accounts, the list\n"
+"                    of journals and the control totals, in the format of the AICPA Audit\n"
+"                    Data Standards (General Ledger Standard). Nothing is sent: you\n"
+"                    download the package and hand it to your CPA."
+msgstr "L'envoi contient, pour chaque exercice de la période, le grand livre et la balance, puis le plan comptable, la liste des journaux et les totaux de contrôle, au format AICPA Audit Data Standards (General Ledger Standard). Rien n'est envoyé : vous téléchargez l'envoi et le remettez vous-même à votre CPA."
+
+#. module: l10n_us_aicpa
+#. odoo-python
+#: code:addons/l10n_us_aicpa/wizards/l10n_us_aicpa_export.py:0
+msgid ""
+"The package was not produced: %s anomaly(ies) found by the validation tests "
+"of the standard."
+msgstr "L'envoi n'a pas été produit : %s anomalie(s) relevée(s) par les tests de validation de la norme."
+
+#. module: l10n_us_aicpa
+#. odoo-python
+#: code:addons/l10n_us_aicpa/wizards/l10n_us_aicpa_export.py:0
+msgid "The start date must be on or before the end date."
+msgstr "La date de début doit précéder la date de fin ou lui être égale."
+
+#. module: l10n_us_aicpa
+#. odoo-python
+#: code:addons/l10n_us_aicpa/wizards/l10n_us_aicpa_export.py:0
+msgid "You do not have access to the company %s."
+msgstr "Vous n'avez pas accès à la société %s."
+
+#. module: l10n_us_aicpa
+#. odoo-python
+#: code:addons/l10n_us_aicpa/wizards/l10n_us_aicpa_export.py:0
+msgid "… and %s more."
+msgstr "… et %s de plus."
