@@ -429,9 +429,11 @@ control totals, as its entries may still change.</p>
 for the download. It needs there about the size of the package (its
 tables and its supporting documents), plus the size of its largest
 document. The export checks the free space first and says so when it is
-too small. The supporting documents are read one at a time, so that the
-memory used stays near the size of the largest document or of the
-package.</p>
+too small. The supporting documents are read one at a time, so that they
+take in memory about the size of the largest one. The validation of the
+package, before the download, still reads every line of the general
+ledger in memory, about 2 KB a line (some 40 MB for 20,000 lines): a
+very large ledger may need to be exported by shorter periods.</p>
 </div>
 <div class="section" id="bug-tracker">
 <h1><a class="toc-backref" href="#toc-entry-2">Bug Tracker</a></h1>

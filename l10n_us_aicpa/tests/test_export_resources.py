@@ -61,6 +61,26 @@ class TestExportResources(AicpaExportCommon):
         for attachment in self.attachments:
             self.assertFalse(self.env.cache.contains(attachment, raw))
 
+    def test_documents_stored_in_the_database(self):
+        """A document kept in the database (``ir_attachment.location`` set to
+        ``db``) is read from ``db_datas``: it is released from the cache too."""
+        self.env["ir.config_parameter"].sudo().set_param("ir_attachment.location", "db")
+        stored = self.env["ir.attachment"].create(
+            {
+                "name": "in-database.pdf",
+                "raw": os.urandom(1024),
+                "res_model": "account.move",
+                "res_id": self.move_capital.id,
+            }
+        )
+        self.assertTrue(stored.db_datas)
+        self.assertFalse(stored.store_fname)
+        wizard = self._checked_wizard()
+        wizard.action_export()
+        for name in ("db_datas", "raw", "datas"):
+            field = stored._fields[name]
+            self.assertFalse(self.env.cache.contains(stored, field), name)
+
     def test_size_above_32_bits(self):
         """The documents of a period may weigh more than 2 GB in all."""
         wizard = self._wizard(date(2023, 1, 1), date(2025, 12, 31), True)

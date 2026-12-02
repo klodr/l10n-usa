@@ -19,5 +19,8 @@ The package is written in the temporary folder of the server (the `TMPDIR`
 environment variable, by default `/tmp`) before it is kept for the download. It
 needs there about the size of the package (its tables and its supporting
 documents), plus the size of its largest document. The export checks the free
-space first and says so when it is too small. The supporting documents are read one at a time, so that the memory used
-stays near the size of the largest document or of the package.
+space first and says so when it is too small. The supporting documents are read one at a time, so that they take in memory
+about the size of the largest one. The validation of the package, before the
+download, still reads every line of the general ledger in memory, about 2 KB a
+line (some 40 MB for 20,000 lines): a very large ledger may need to be exported
+by shorter periods.

@@ -1,9 +1,12 @@
 # Copyright 2026 Altixia LLC
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+import contextlib
 import hashlib
 import io
+import os
 import zipfile
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from odoo.tests import TransactionCase, tagged
@@ -223,6 +226,33 @@ class TestAdsValidator(TransactionCase):
             ads_validator.Document, "read_bytes", side_effect=AssertionError
         ):
             self.assertEqual(ads_validator.validate(package).anomalies, [])
+
+    def test_documents_hashed_by_chunks(self):
+        """The SHA-256 of a document is computed by reads of CHUNK_SIZE at
+        most, never by one read of the whole file."""
+        data = os.urandom(ads_validator.CHUNK_SIZE * 2 + 10)
+        factory = PackageFactory()
+        factory.documents = {"JE1__bill.pdf": data}
+        factory.listing[0]["SHA256"] = hashlib.sha256(data).hexdigest()
+        package = ads_validator.read_package(factory.zip())
+        original = ads_validator.Document.open
+        sizes = []
+
+        @contextlib.contextmanager
+        def bounded_open(document):
+            with original(document) as handle:
+
+                def bounded_read(size=-1):
+                    if size is None or size < 0 or size > ads_validator.CHUNK_SIZE:
+                        raise AssertionError(f"read of the whole document: {size}")
+                    sizes.append(size)
+                    return handle.read(size)
+
+                yield SimpleNamespace(read=bounded_read)
+
+        with patch.object(ads_validator.Document, "open", bounded_open):
+            self.assertEqual(ads_validator.validate(package).anomalies, [])
+        self.assertGreaterEqual(len(sizes), 3)
 
     def test_column_order(self):
         factory = PackageFactory()

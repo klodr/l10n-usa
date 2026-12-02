@@ -688,7 +688,8 @@ class AdsBuilder:
         for move, attachment in self._find_attachments(moves):
             # Read alone, out of its prefetch group: ``raw`` is computed for
             # the whole group at once, which would load every document of the
-            # export. Released from the cache once written.
+            # export. Released from the cache once written, with ``db_datas``
+            # that holds it when attachments are stored in the database.
             attachment = attachment.with_prefetch()
             data = attachment.raw or b""
             journal_id = self.journal_id(move)
@@ -704,7 +705,7 @@ class AdsBuilder:
             )
             self.counters.documents += 1
             self.counters.documents_size += len(data)
-            attachment.invalidate_recordset(["raw", "datas"])
+            attachment.invalidate_recordset(["raw", "datas", "db_datas"])
             del data
         listing = os.path.join(directory, fmt.SUPPORTING_DOCUMENTS_LISTING_FILE)
         with open(listing, "wb") as handle:
