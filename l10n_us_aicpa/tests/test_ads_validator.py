@@ -4,6 +4,7 @@
 import hashlib
 import io
 import zipfile
+from unittest.mock import patch
 
 from odoo.tests import TransactionCase, tagged
 
@@ -196,6 +197,32 @@ class TestAdsValidator(TransactionCase):
         factory = PackageFactory()
         factory.listing[0]["Journal_ID"] = "JE9"
         self.assertIn("documents", self._tests(factory.validate()))
+
+    def test_line_separator_inside_a_value(self):
+        """Only CR and LF end a row: a package from another program may carry
+        other separators inside a description."""
+        factory = PackageFactory()
+        factory.gl[0]["JE_Line_Description"] = "first\u2028second\x85third\x0cfourth"
+        package = ads_validator.read_package(factory.zip())
+        self.assertEqual(ads_validator.validate(package).anomalies, [])
+        row = package.slices[0].gl.rows[0]
+        self.assertEqual(
+            row["JE_Line_Description"], "first\u2028second\x85third\x0cfourth"
+        )
+
+    def test_documents_read_on_demand(self):
+        """The documents stay in the zip or the folder: the package knows their
+        size and the check of their SHA-256 never loads one whole."""
+        package = ads_validator.read_package(PackageFactory().zip())
+        document = package.documents["JE1__bill.pdf"]
+        self.assertIsInstance(document, ads_validator.Document)
+        self.assertEqual(document.size, len(b"%PDF bill"))
+        self.assertEqual(document.read_bytes(), b"%PDF bill")
+        self.assertEqual(document.sha256(), hashlib.sha256(b"%PDF bill").hexdigest())
+        with patch.object(
+            ads_validator.Document, "read_bytes", side_effect=AssertionError
+        ):
+            self.assertEqual(ads_validator.validate(package).anomalies, [])
 
     def test_column_order(self):
         factory = PackageFactory()

@@ -9,6 +9,7 @@ superuser rights, so that what the user cannot read is not exported.
 import hashlib
 import os
 import re
+import shutil
 import unicodedata
 import zipfile
 from collections import defaultdict
@@ -303,6 +304,9 @@ class AdsBuilder:
             "line_count": lines.search_count(domain),
             "attachment_count": len(attachments),
             "attachment_size": sum(att.file_size or 0 for _move, att in attachments),
+            "attachment_largest": max(
+                (att.file_size or 0 for _move, att in attachments), default=0
+            ),
         }
 
     # ------------------------------------------------------------------
@@ -656,7 +660,14 @@ class AdsBuilder:
         ``DOCUMENT_NAME_BYTES`` bytes in UTF-8, extension and counter included."""
         prefix = re.sub(r"[^A-Za-z0-9._-]+", "_", journal_id).strip("_") or "entry"
         original = attachment.name or f"attachment-{attachment.id}"
-        original = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "_", original).strip() or "file"
+        # control characters, and the separators that some readers take for
+        # a line break (U+0085, U+2028, U+2029), never reach the listing
+        original = (
+            re.sub(
+                r'[\\/:*?"<>|\x00-\x1f\x7f-\x9f\u2028\u2029]+', "_", original
+            ).strip()
+            or "file"
+        )
         base, ext = os.path.splitext(f"{prefix}__{original}")
         if len(ext.encode()) > DOCUMENT_EXTENSION_BYTES:
             base, ext = base + ext, ""
@@ -675,6 +686,10 @@ class AdsBuilder:
         os.makedirs(folder, exist_ok=True)
         used, rows = set(), []
         for move, attachment in self._find_attachments(moves):
+            # Read alone, out of its prefetch group: ``raw`` is computed for
+            # the whole group at once, which would load every document of the
+            # export. Released from the cache once written.
+            attachment = attachment.with_prefetch()
             data = attachment.raw or b""
             journal_id = self.journal_id(move)
             name = self._document_name(journal_id, attachment, used)
@@ -689,6 +704,8 @@ class AdsBuilder:
             )
             self.counters.documents += 1
             self.counters.documents_size += len(data)
+            attachment.invalidate_recordset(["raw", "datas"])
+            del data
         listing = os.path.join(directory, fmt.SUPPORTING_DOCUMENTS_LISTING_FILE)
         with open(listing, "wb") as handle:
             fmt.write_table(handle, fmt.SUPPORTING_DOCUMENTS_FIELDS, rows)
@@ -797,9 +814,13 @@ class AdsBuilder:
         return fmt.EOL.join(out) + fmt.EOL
 
 
-def write_zip(directory, zip_path, stamp_date):
+def write_zip(directory, zip_path, stamp_date, remove_files=False):
     """Zip ``directory`` with sorted entries and a fixed time stamp, so that two
-    exports of the same data give the same file."""
+    exports of the same data give the same file.
+
+    Each file is copied by chunks; with ``remove_files``, it is deleted once in
+    the zip, so that the folder and the zip are not both full size on the disk.
+    """
     date_time = (max(stamp_date.year, 1980), stamp_date.month, stamp_date.day, 0, 0, 0)
     paths = []
     for root, _dirs, names in os.walk(directory):
@@ -812,5 +833,9 @@ def write_zip(directory, zip_path, stamp_date):
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             info.create_system = 3
-            with open(os.path.join(directory, relative), "rb") as handle:
-                archive.writestr(info, handle.read())
+            path = os.path.join(directory, relative)
+            info.file_size = os.path.getsize(path)
+            with open(path, "rb") as handle, archive.open(info, "w") as target:
+                shutil.copyfileobj(handle, target, 1024 * 1024)
+            if remove_files:
+                os.remove(path)

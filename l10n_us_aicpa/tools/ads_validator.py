@@ -8,7 +8,9 @@ mistake of the code that wrote them is caught. It has no dependency on Odoo.
 Interface (also used by the import module):
 
 - ``read_package(source)`` reads a zip (path, bytes or binary file object) or a
-  directory, and returns a :class:`Package`;
+  directory, and returns a :class:`Package`. The supporting documents are not
+  loaded: each one is a :class:`Document`, read from the zip or the directory
+  only when needed;
 - ``validate(package, strict=True)`` applies the tests of section 1.5 of the
   standard and returns a :class:`ValidationResult` with the anomalies and the
   control totals of each slice. ``strict`` also requires the exact header of
@@ -16,6 +18,7 @@ Interface (also used by the import module):
   standard); without it, only the level 1 fields are required, in any order.
 """
 
+import contextlib
 import hashlib
 import io
 import os
@@ -33,6 +36,10 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 AMOUNT_RE = re.compile(r"^-?\d+(\.\d+)?$")
 GL_NAME_RE = re.compile(r"^GL_Detail_(\d{8})_(\d{8})\.txt$")
 TB_NAME_RE = re.compile(r"^Trial_Balance_(\d{8})_(\d{8})\.txt$")
+# Only CR and LF end a row; str.splitlines() would also cut a value at U+2028,
+# U+0085, a form feed and a few other characters.
+LINE_BREAK_RE = re.compile(r"\r\n|\r|\n")
+CHUNK_SIZE = 1024 * 1024
 
 
 class Table:
@@ -42,6 +49,48 @@ class Table:
         self.name = name
         self.header = header
         self.rows = rows
+
+
+class Document:
+    """A supporting document of a package, read from the zip or the directory
+    only when needed, so that a package never holds all its documents."""
+
+    def __init__(self, source, name, size):
+        self.source = source
+        self.name = name
+        self.size = size
+
+    @contextlib.contextmanager
+    def open(self):
+        """Give a binary file object on the document, closed after use."""
+        if isinstance(self.source, str | os.PathLike) and os.path.isdir(self.source):
+            with open(os.path.join(self.source, self.name), "rb") as handle:
+                yield handle
+            return
+        with (
+            zipfile.ZipFile(_zip_source(self.source)) as archive,
+            archive.open(self.name) as handle,
+        ):
+            yield handle
+
+    def read_bytes(self):
+        with self.open() as handle:
+            return handle.read()
+
+    def sha256(self):
+        digest = hashlib.sha256()
+        with self.open() as handle:
+            for chunk in iter(lambda: handle.read(CHUNK_SIZE), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+
+
+def _zip_source(source):
+    if isinstance(source, bytes | bytearray):
+        return io.BytesIO(source)
+    if hasattr(source, "seek"):
+        source.seek(0)
+    return source
 
 
 class Slice:
@@ -113,8 +162,8 @@ def _parse_table(name, data, anomalies):
         return Table(name, [], [])
     if text.startswith("\ufeff"):
         text = text[1:]
-    lines = text.splitlines()
-    if not lines:
+    lines = LINE_BREAK_RE.split(text)
+    if not lines[0]:
         anomalies.append(Anomaly("header", "", name, "The file is empty."))
         return Table(name, [], [])
     header = lines[0].split(fmt.DELIMITER)
@@ -141,22 +190,32 @@ def _parse_date8(text):
     return date(int(text[:4]), int(text[4:6]), int(text[6:8]))
 
 
+def _is_document(path):
+    return path.startswith(fmt.SUPPORTING_DOCUMENTS_DIR + "/")
+
+
 def _load_files(source):
-    """Return a dict {relative path: bytes} for a zip or a directory."""
+    """Return a dict {relative path: bytes} for a zip or a directory; the
+    supporting documents are given as :class:`Document`, not read."""
     files = {}
     if isinstance(source, str | os.PathLike) and os.path.isdir(source):
         for root, _dirs, names in os.walk(source):
             for file_name in names:
                 path = os.path.join(root, file_name)
                 relative = os.path.relpath(path, source).replace(os.sep, "/")
+                if _is_document(relative):
+                    files[relative] = Document(source, relative, os.path.getsize(path))
+                    continue
                 with open(path, "rb") as handle:
                     files[relative] = handle.read()
         return files
-    if isinstance(source, bytes | bytearray):
-        source = io.BytesIO(source)
-    with zipfile.ZipFile(source) as archive:
+    with zipfile.ZipFile(_zip_source(source)) as archive:
         for info in archive.infolist():
-            if not info.is_dir():
+            if info.is_dir():
+                continue
+            if _is_document(info.filename):
+                files[info.filename] = Document(source, info.filename, info.file_size)
+            else:
                 files[info.filename] = archive.read(info)
     return files
 
@@ -222,9 +281,9 @@ def read_package(source):
         package.documents_listing = _parse_table(listing, files[listing], anomalies)
     prefix = fmt.SUPPORTING_DOCUMENTS_DIR + "/"
     package.documents = {
-        path[len(prefix) :]: data
-        for path, data in files.items()
-        if path.startswith(prefix)
+        path[len(prefix) :]: document
+        for path, document in files.items()
+        if _is_document(path)
     }
     return package
 
@@ -442,10 +501,10 @@ def _check_documents(package, journal_ids, strict, anomalies):
         if row.get("Journal_ID") not in journal_ids:
             message = "Linked to an unknown entry {!r}.".format(row.get("Journal_ID"))
             anomalies.append(Anomaly("documents", "", file_name, message))
-        data = package.documents.get(file_name)
-        if data is None:
+        document = package.documents.get(file_name)
+        if document is None:
             anomalies.append(Anomaly("documents", "", file_name, "File missing."))
-        elif hashlib.sha256(data).hexdigest() != row.get("SHA256"):
+        elif document.sha256() != row.get("SHA256"):
             message = "SHA-256 does not match."
             anomalies.append(Anomaly("documents", "", file_name, message))
     for file_name in sorted(set(package.documents) - listed):

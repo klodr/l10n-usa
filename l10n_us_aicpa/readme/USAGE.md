@@ -14,3 +14,10 @@ called directly.
 The period is split by fiscal year, following the fiscal year settings of the
 company. A fiscal year that is not locked is flagged in the control totals, as
 its entries may still change.
+
+The package is written in the temporary folder of the server (the `TMPDIR`
+environment variable, by default `/tmp`) before it is kept for the download. It
+needs there about the size of the package (its tables and its supporting
+documents), plus the size of its largest document. The export checks the free
+space first and says so when it is too small. The supporting documents are read one at a time, so that the memory used
+stays near the size of the largest document or of the package.

@@ -85,9 +85,10 @@ class TestExportAttachments(AicpaExportCommon):
             {bill_id, self.payment.move_id.name, self.statement_line.move_id.name},
         )
         for row in listing:
-            content = package.documents[row["File_Name"]]
+            content = package.documents[row["File_Name"]].read_bytes()
             self.assertEqual(row["SHA256"], hashlib.sha256(content).hexdigest())
-        self.assertNotIn(b"%PDF-1.4 not exported", package.documents.values())
+        contents = [document.read_bytes() for document in package.documents.values()]
+        self.assertNotIn(b"%PDF-1.4 not exported", contents)
 
     def test_standard_files_identical_without_documents(self):
         _wizard_1, _data_1, with_documents = self._export(include_attachments=True)
@@ -117,3 +118,24 @@ class TestExportAttachments(AicpaExportCommon):
         for name in names:
             self.assertLessEqual(len(name.encode()), 255)
         self.assertTrue(any(name.endswith("é.pdf") for name in names))
+
+    def test_names_with_line_separators(self):
+        """Characters that some readers take for a line break never reach the
+        listing: they would cut its row in two."""
+        Attachment = self.env["ir.attachment"]
+        for name in ("a\u2028b.pdf", "c\u2029d.pdf", "e\x85f.pdf", "g\x7fh.pdf"):
+            Attachment.create(
+                {
+                    "name": name,
+                    "raw": name.encode(),
+                    "res_model": "account.move",
+                    "res_id": self.move_capital.id,
+                }
+            )
+        _wizard, _data, package = self._export(include_attachments=True)
+        self.assertEqual(ads_validator.validate(package).anomalies, [])
+        names = [row["File_Name"] for row in package.documents_listing.rows]
+        self.assertEqual(len(names), 8)
+        for name in names:
+            self.assertFalse(set(name) & {"\u2028", "\u2029", "\x85", "\x7f"}, name)
+        self.assertTrue(any(name.endswith("a_b.pdf") for name in names))

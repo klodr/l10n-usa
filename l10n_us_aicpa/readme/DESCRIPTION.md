@@ -17,6 +17,8 @@ ledger adds two columns after them, `Counterparty_ID` and `Counterparty_Name`,
 for the customer or vendor of the line, as the standard allows by agreement
 between the company and the auditor.
 
-The export reads only posted entries and writes nothing in the database. Before
-handing the package, it applies the validation tests of the standard to the
-files it has just written, and produces nothing if one of them fails.
+The export reads only posted entries and changes no accounting record: it only
+keeps the package and its control totals on the export wizard, for the
+download. Before handing the package, it applies the validation tests of the
+standard to the files it has just written, and produces nothing if one of them
+fails.

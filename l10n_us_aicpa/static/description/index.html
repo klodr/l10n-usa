@@ -388,10 +388,11 @@ its bank statement line, with their SHA-256 fingerprint
 general ledger adds two columns after them, <tt class="docutils literal">Counterparty_ID</tt> and
 <tt class="docutils literal">Counterparty_Name</tt>, for the customer or vendor of the line, as the
 standard allows by agreement between the company and the auditor.</p>
-<p>The export reads only posted entries and writes nothing in the database.
-Before handing the package, it applies the validation tests of the
-standard to the files it has just written, and produces nothing if one
-of them fails.</p>
+<p>The export reads only posted entries and changes no accounting record:
+it only keeps the package and its control totals on the export wizard,
+for the download. Before handing the package, it applies the validation
+tests of the standard to the files it has just written, and produces
+nothing if one of them fails.</p>
 <p><strong>Table of contents</strong></p>
 <div class="contents local topic" id="contents">
 <ul class="simple">
@@ -423,6 +424,14 @@ download, with its control totals.</li>
 <p>The period is split by fiscal year, following the fiscal year settings
 of the company. A fiscal year that is not locked is flagged in the
 control totals, as its entries may still change.</p>
+<p>The package is written in the temporary folder of the server (the
+<tt class="docutils literal">TMPDIR</tt> environment variable, by default <tt class="docutils literal">/tmp</tt>) before it is kept
+for the download. It needs there about the size of the package (its
+tables and its supporting documents), plus the size of its largest
+document. The export checks the free space first and says so when it is
+too small. The supporting documents are read one at a time, so that the
+memory used stays near the size of the largest document or of the
+package.</p>
 </div>
 <div class="section" id="bug-tracker">
 <h1><a class="toc-backref" href="#toc-entry-2">Bug Tracker</a></h1>
